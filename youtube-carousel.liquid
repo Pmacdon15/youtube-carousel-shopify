@@ -1,0 +1,131 @@
+<style>
+  .youtube-carousel-container {
+    max-width: {{ section.settings.max_width }}px;
+    margin: 0 auto;
+    position: relative;
+    padding: 1rem;
+  }
+  .youtube-carousel-track {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+  .youtube-carousel-slide {
+    flex: 0 0 calc(50% - 0.5rem);
+    margin: 0.25rem;
+    position: relative;
+    padding-bottom: 28.125%; /* 16:9 aspect ratio for 50% width */
+    height: 0;
+  }
+  .youtube-carousel-slide iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,0,0,0.5);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-size: 1.5rem;
+    z-index: 10;
+  }
+  .carousel-btn.prev { left: 0; }
+  .carousel-btn.next { right: 0; }
+
+  @media (max-width: 767px) {
+    .youtube-carousel-slide {
+      flex: 0 0 100%;
+      padding-bottom: 56.25%; /* 16:9 for full width */
+    }
+  }
+</style>
+
+<div class="youtube-carousel-container">
+  <button class="carousel-btn prev" onclick="prevPage()">&lt;</button>
+  <div class="youtube-carousel-track">
+    {% assign video_ids = section.settings.video_ids | split: ',' %}
+    {% for video_id in video_ids %}
+      <div class="youtube-carousel-slide">
+        <iframe
+          src="https://www.youtube.com/embed/{{ video_id | strip }}?rel=0"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          title="YouTube video player"
+        ></iframe>
+      </div>
+    {% endfor %}
+  </div>
+  <button class="carousel-btn next" onclick="nextPage()">&gt;</button>
+</div>
+
+<script>
+  const track = document.querySelector('.youtube-carousel-track');
+  const slides = Array.from(track.children);
+  let videosPerPage = window.innerWidth < 768 ? 1 : 2;
+  let currentPage = 0;
+  const totalPages = Math.ceil(slides.length / videosPerPage);
+
+  function showPage(page) {
+    const start = page * videosPerPage;
+    const end = start + videosPerPage;
+    slides.forEach((slide, i) => {
+      slide.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+  }
+
+  function nextPage() {
+    currentPage = (currentPage + 1) % totalPages;
+    showPage(currentPage);
+  }
+
+  function prevPage() {
+    currentPage = (currentPage - 1 + totalPages) % totalPages;
+    showPage(currentPage);
+  }
+
+  window.addEventListener('resize', () => {
+    videosPerPage = window.innerWidth < 768 ? 1 : 2;
+    currentPage = 0;
+    totalPages = Math.ceil(slides.length / videosPerPage);
+    showPage(currentPage);
+  });
+
+  showPage(currentPage);
+</script>
+
+{% schema %}
+{
+  "name": "YouTube Carousel",
+  "settings": [
+    {
+      "type": "text",
+      "id": "video_ids",
+      "label": "YouTube Video IDs (comma-separated)",
+      "default": "iDBMJsi_Xus,YqK7f8I7d-g,dQw4w9WgXcQ"
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Max Width (px)",
+      "min": 300,
+      "max": 1200,
+      "step": 10,
+      "default": 800
+    }
+  ],
+  "presets": [
+    {
+      "name": "YouTube Carousel"
+    }
+  ]
+}
+{% endschema %}
